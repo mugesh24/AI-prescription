@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prescription Suggestion Maker</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #3498DB;
+            --secondary-color: #EAF2F8;
+            --background-color: #2E2E2E;
+            --text-color: #333;
+            --border-color: #ddd;
+            --light-gray: #f8f9fa;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            background-color: var(--light-gray);
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        h1, h2 {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+        }
+
+        .btn-primary, .btn-success {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover, .btn-success:hover {
+            background-color: #3498DB;
+            border-color: #3498DB;
+        }
+
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+            border-color: #bd2130;
+        }
+
+        .chip {
+            display: inline-block;
+            background-color: var(--secondary-color);
+            color: #000;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .chip:hover {
+            background-color: #3498DB;
+        }
+
+        .suggestion-container {
+            min-height: 50px;
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .form-section-title {
+            color: var(--primary-color);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+
+        .modal-header {
+            background-color: var(--primary-color);
+            color: #fff;
+            border-top-left-radius: 14px;
+            border-top-right-radius: 14px;
+        }
+
+        .modal-content {
+            border-radius: 15px;
+        }
+
+        .btn-close {
+            filter: invert(1);
+        }
+
+        #loadingSpinner, #aiLoadingSpinner {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">Mimedic <AI-powered></AI-powered> Prescription</h1>
+
+        <!-- Patient Information Section -->
+        <div class="card p-4 mb-4">
+            <h2 class="form-section-title">Patient Information</h2>
+            <form id="patientForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="patientName" class="form-label">Patient Name</label>
+                        <input type="text" class="form-control" id="patientName">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="age" class="form-label">Age</label>
+                        <input type="number" class="form-control" id="age">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="gender" class="form-label">Gender</label>
+                        <select class="form-select" id="gender">
+                            <option value="Male" selected>Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="weight" class="form-label">Weight (kg)</label>
+                        <input type="number" class="form-control" id="weight" >
+                    </div>
+                    <div class="col-md-6">
+                        <label for="bloodPressure" class="form-label">Blood Pressure (mmHg)</label>
+                        <input type="text" class="form-control" id="bloodPressure">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="temperature" class="form-label">Temperature (°C)</label>
+                        <input type="number" class="form-control" id="temperature" >
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Symptoms & History Section -->
+        <div class="card p-4 mb-4">
+            <h2 class="form-section-title">Symptoms & History</h2>
+            <div class="mb-3">
+                <label for="symptoms" class="form-label">Symptoms</label>
+                <textarea class="form-control" id="symptoms" rows="3" placeholder="High fever, severe headache, muscle and joint pain..."></textarea>
+                <div id="symptomChips" class="mt-2">
+                    <span class="chip">High Fever</span>
+                    <span class="chip">Headache</span>
+                    <span class="chip">Sore Throat</span>
+                    <span class="chip">Fatigue</span>
+                    <span class="chip">Cough</span>
+                    <span class="chip">Cold</span>
+                    <span class="chip">Body Aches</span>
+                    <span class="chip">Shortness of Breath</span>
+                    <span class="chip">Chest Pain</span>
+                    <span class="chip">Nausea</span>
+                    <span class="chip">Vomiting</span>
+                    <span class="chip">Diarrhea</span>
+                    <span class="chip">Abdominal Pain</span>
+                    <span class="chip">Dizziness</span>
+                    <span class="chip">Chills</span>
+                    <span class="chip">Loss of Appetite</span>
+                    <span class="chip">Runny Nose</span>
+                    <span class="chip">Sneezing</span>
+                    <span class="chip">Joint Pain</span>
+                    <span class="chip">Rashes</span>
+
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="medicalHistory" class="form-label">Past Medical History</label>
+                <textarea class="form-control" id="medicalHistory" rows="3" placeholder="No significant history..."></textarea>
+                <div id="historyChips" class="mt-2">
+                <span class="chip">Diabetes</span>
+                    <span class="chip">Hypertension (BP)</span>
+                    <span class="chip">High Cholesterol</span>
+                    <span class="chip">Asthma</span>
+                    <span class="chip">Allergies</span>
+                    <span class="chip">Thyroid Disorder</span>
+                    <span class="chip">Heart Disease</span>
+                    <span class="chip">Kidney Disease</span>
+                    <span class="chip">Liver Disease</span>
+                    <span class="chip">Migraines</span>
+                    <span class="chip">Arthritis</span>
+                    <span class="chip">Depression</span>
+                    <span class="chip">Anxiety</span>
+                    <span class="chip">GERD</span>
+                    <span class="chip">Previous Surgeries</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Findings & Medication Section -->
+        <div class="card p-4 mb-4">
+            <h2 class="form-section-title">Clinical Findings & Lab Tests</h2>
+            <div class="mb-3">
+                <label for="findings" class="form-label">Findings</label>
+                <input type="text" class="form-control" id="findings" placeholder="Enter findings like Rashes, etc.">
+            </div>
+            <div class="mb-3">
+                <label for="labTests" class="form-label">Lab Tests</label>
+                <input type="text" class="form-control" id="labTests" placeholder="Enter lab tests like CBC, etc.">
+            </div>
+            <div class="mb-3">
+                <label for="GeneralAdvise" class="form-label">General Advise</label>
+                <input type="text" class="form-control" id="GeneralAdvise" placeholder="Enter Advise like Do not smoke, etc.">
+            </div>
+
+            <div class="d-flex justify-content-end mb-3">
+                <button type="button" class="btn btn-primary" id="getSuggestionsBtn">Get AI Suggestions</button>
+            </div>
+        </div>
+
+        <!-- AI Suggestions Section -->
+        <div class="card p-4 mb-4">
+            <h2 class="form-section-title">AI Suggestions</h2>
+            <div id="aiLoadingSpinner" class="text-center my-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Generating suggestions...</p>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <p class="form-label">Suggested Findings</p>
+                    <div id="aiFindingsChips" class="suggestion-container">
+                        <p id="noFindingsMessage" class="text-muted text-center" style="display: none;">No suggestions yet.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <p class="form-label">Suggested Medications</p>
+                    <div id="aiMedicationChips" class="suggestion-container">
+                        <p id="noMedicationsMessage" class="text-muted text-center" style="display: none;">No suggestions yet.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <p class="form-label">Suggested Lab Tests</p>
+                    <div id="aiLabTestChips" class="suggestion-container">
+                        <p id="noLabTestsMessage" class="text-muted text-center" style="display: none;">No suggestions yet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medications Table -->
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="form-section-title mb-0">Medications</h2>
+                <button type="button" class="btn btn-success" id="addMedicationBtn">
+                    <i class="fas fa-plus"></i> Add Medication
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped" id="medicationTable">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Dosage</th>
+                            <th>Duration</th>
+                            <th>Instructions</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Medication rows will be added here dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Doctor & Final Details Section -->
+        <div class="card p-4 mb-4">
+            <h2 class="form-section-title">Doctor Details</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="dateOfVisit" class="form-label">Date of Visit</label>
+                    <input type="date" class="form-control" id="dateOfVisit">
+                </div>
+                <div class="col-md-6">
+                    <label for="doctorName" class="form-label">Doctor Name</label>
+                    <input type="text" class="form-control" id="doctorName">
+                </div>
+                    <div class="col-md-6">
+                        <label for="specialty" class="form-label">Specialty</label>
+                        <select class="form-select" id="specialty">
+                            <option value="General Physician" selected>General Physician</option>
+                            <option value="Cardiologist">Cardiologist</option>
+                            <option value="Dermatologist">Dermatologist</option>
+                            <option value="Pediatrician">Pediatrician</option>
+                            <option value="Neurologist">Neurologist</option>
+                            <option value="Orthopedic Surgeon">Orthopedic Surgeon</option>
+                            <option value="Oncologist">Oncologist</option>
+                            <option value="Gynecologist">Gynecologist</option>
+                            <option value="Psychiatrist">Psychiatrist</option>
+                            <option value="Urologist">Urologist</option>
+                            <option value="Ophthalmologist">Ophthalmologist</option>
+                            <option value="ENT Specialist">ENT Specialist</option>
+                        </select>
+                    </div>
+                <div class="col-md-6">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email">
+                </div>
+                <div class="col-md-6">
+                    <label for="phoneNumber" class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control" id="phoneNumber">
+                </div>
+                <div class="col-md-6">
+                    <label for="nextFollowupDate" class="form-label">Next Followup Date</label>
+                    <input type="date" class="form-control" id="nextFollowupDate">
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex justify-content-center gap-3">
+            <button type="button" class="btn btn-primary btn-lg" id="previewPrescriptionBtn">
+                <i class="fas fa-eye"></i> Preview Prescription
+            </button>
+            <button type="button" class="btn btn-success btn-lg" id="downloadPrescriptionBtn">
+                <i class="fas fa-download"></i> Download Prescription
+            </button>
+        </div>
+        <div id="loadingPdf" class="text-center my-3" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Generating PDF...</p>
+        </div>
+    </div>
+
+    <!-- Dosage Modal -->
+    <div class="modal fade" id="dosageModal" tabindex="-1" aria-labelledby="dosageModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dosageModalLabel">Set Medication Dosage</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="row mb-3">
+                            <div class="col-3 d-flex align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="morningDoseCheck">
+                                    <label class="form-check-label" for="morningDoseCheck">Morning</label>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" class="form-control form-control-sm" id="morningQty" value="1" min="0">
+                            </div>
+                            <div class="col-3">
+                                <input type="text" class="form-control form-control-sm unit-input" id="morningUnit" value="tab" readonly>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-select form-select-sm" id="morningFoodTiming">
+                                    <option value="After Food">After Food</option>
+                                    <option value="Before Food">Before Food</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-3 d-flex align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="lunchDoseCheck">
+                                    <label class="form-check-label" for="lunchDoseCheck">Lunch</label>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" class="form-control form-control-sm" id="lunchQty" value="1" min="0">
+                            </div>
+                            <div class="col-3">
+                                <input type="text" class="form-control form-control-sm unit-input" id="lunchUnit" value="tab" readonly>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-select form-select-sm" id="lunchFoodTiming">
+                                    <option value="After Food">After Food</option>
+                                    <option value="Before Food">Before Food</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-3 d-flex align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="nightDoseCheck">
+                                    <label class="form-check-label" for="nightDoseCheck">Night</label>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" class="form-control form-control-sm" id="nightQty" value="1" min="0">
+                            </div>
+                            <div class="col-3">
+                                <input type="text" class="form-control form-control-sm unit-input" id="nightUnit" value="tab" readonly>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-select form-select-sm" id="nightFoodTiming">
+                                    <option value="After Food">After Food</option>
+                                    <option value="Before Food">Before Food</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="saveDosageBtn">Save changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden div for PDF content generation -->
+    <div id="pdfContent" style="position: absolute; left: -9999px; top: -9999px;"></div>
+
+    <!-- Bootstrap JS, Popper.js, and other scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
+    <!-- jsPDF and html2canvas libraries for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Custom scripts -->
+    <script src="script.js"></script>
+</body>
+</html>
